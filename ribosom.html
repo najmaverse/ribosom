@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cell Detective: Ribosom</title>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya+SC:wght@700&family=Alegreya:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--navy:#1b2a4a;--navy2:#0f1a33;--parch:#f3e5c3;--gold:#e3b23c;--brown:#4a2c17;--orange:#c9773a;--purple:#7a5aa6;--turq:#6bc4bd;--olive:#7d8a3c;--ink:#3b2412}
+html,body{height:100%;margin:0;background:var(--navy2);color:var(--parch);font-family:Alegreya,Georgia,serif;font-size:18px;overflow:hidden}
+h1,h2,h3,h4,.btn{font-family:"Alegreya SC",Georgia,serif;font-weight:700}
+.screen{display:none;position:fixed;inset:0;padding:env(safe-area-inset-top,0) 16px env(safe-area-inset-bottom,0);overflow:auto;flex-direction:column;align-items:center;background:radial-gradient(ellipse at 50% 20%,#2c3f6e,var(--navy2) 70%)}
+.screen.on{display:flex}
+.center{margin:auto 0;text-align:center;width:100%;max-width:520px;padding:20px 0}
+.logo{font-size:clamp(38px,9vw,68px);line-height:1;margin:0;color:var(--gold);text-shadow:0 4px 0 var(--brown),0 0 30px #e3b23c55}
+.sub{opacity:.85;margin:10px 0 22px;font-style:italic}
+.hero{width:150px;height:150px;margin:0 auto 10px}.hero svg,.ill svg{width:100%;height:auto;display:block}
+.btn{display:block;width:100%;margin:10px 0;padding:12px 18px;font-size:20px;color:var(--brown);background:linear-gradient(var(--gold),#c99522);border:3px solid var(--brown);border-radius:12px;cursor:pointer;box-shadow:0 4px 0 var(--brown)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--brown)}
+.btn:focus-visible,.opt:focus-visible{outline:3px solid var(--turq);outline-offset:2px}
+.btn.alt{background:linear-gradient(#8a6bb8,var(--purple));color:#fff}
+#play{padding:0}
+#hud{width:100%;display:flex;gap:6px;align-items:center;padding:6px 8px;background:var(--navy);border-bottom:3px solid var(--brown);flex-wrap:wrap;box-sizing:border-box}
+#hud .btn{width:auto;margin:0;padding:4px 10px;font-size:15px;box-shadow:0 2px 0 var(--brown)}
+#hud b{flex:1;color:var(--gold);font-family:"Alegreya SC",serif;font-size:17px;min-width:80px}
+.chip{background:var(--parch);color:var(--ink);border:2px solid var(--brown);border-radius:20px;padding:1px 10px;font-size:15px;white-space:nowrap}
+#game{flex:1;min-height:0;width:100%}
+#ctl{display:none;position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom,0));justify-content:space-between;padding:0 14px;pointer-events:none}
+@media (pointer:coarse){#ctl{display:flex}}
+#ctl div{display:flex;gap:10px;pointer-events:auto}
+#ctl button{width:62px;height:62px;border-radius:50%;border:3px solid var(--brown);background:#e3b23ccc;color:var(--brown);font-size:26px;touch-action:none;user-select:none}
+#modal{display:none;position:fixed;inset:0;background:#0b1226cc;z-index:9;align-items:center;justify-content:center;padding:12px}
+#modal.on{display:flex}
+.card{background:var(--parch);color:var(--ink);border:3px solid var(--brown);border-radius:14px;padding:14px 16px;box-shadow:0 4px 0 var(--brown);max-width:520px;width:100%;max-height:92%;overflow:auto;box-sizing:border-box}
+.card h2{margin:6px 0;font-size:26px}.card h4{margin:12px 0 2px;color:var(--orange);font-size:17px}.card ul{margin:4px 0;padding-left:20px}.card li{margin:4px 0}
+.ill{float:right;width:104px;margin:0 0 6px 10px}.ill.big{float:none;width:150px;margin:0 auto 6px}
+.opt{display:block;width:100%;text-align:left;margin:6px 0;padding:9px 12px;font:inherit;border:2px solid var(--brown);border-radius:10px;background:#fff6;color:var(--ink);cursor:pointer}
+.opt.ok{background:var(--olive);color:#fff}.opt.no{background:#b5483a;color:#fff;opacity:.6}
+.kw{display:inline-block;background:var(--gold);border:2px solid var(--brown);border-radius:16px;padding:0 10px;margin:2px 4px 2px 0;font-size:16px}
+#toast{position:fixed;left:50%;top:calc(64px + env(safe-area-inset-top,0));transform:translateX(-50%);background:var(--brown);color:var(--parch);padding:8px 16px;border-radius:20px;border:2px solid var(--gold);z-index:10;display:none;max-width:90%;text-align:center;font-size:16px}
+</style>
+</head>
+<body>
+<section id="menu" class="screen on"><div class="center">
+<div class="hero" id="heroimg"></div><h1 class="logo">Cell Detective</h1>
+<h2 id="oname" style="color:var(--turq);margin:6px 0"></h2>
+<p class="sub">Selidiki organel ini, temukan setiap bagiannya, lalu pecahkan kasusnya.</p>
+<button class="btn" onclick="start()">Mulai penyelidikan</button>
+<button class="btn alt" onclick="notebook()">Buku investigasi</button>
+<button class="btn alt" onclick="help()">Cara bermain</button>
+</div></section>
+<section id="play" class="screen">
+<div id="hud"><button class="btn" onclick="leave()">Menu</button><b id="hn"></b><span class="chip" id="h1"></span><span class="chip" id="h2"></span><span class="chip" id="h3"></span><button class="btn" onclick="notebook()">Buku</button></div>
+<div id="game"></div>
+<div id="ctl"><div><button data-k="l" aria-label="Kiri">&#9664;</button><button data-k="r" aria-label="Kanan">&#9654;</button></div><div><button data-k="j" aria-label="Lompat">&#9650;</button></div></div>
+</section>
+<div id="modal"></div><div id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"></script>
+<script>
+/* =====================================================================
+   FILE INI = SATU ORGANEL. Untuk organel lain: salin file, lalu ganti
+   HANYA blok DATA ORGANEL di bawah (id, nama, fns, fn, st) dan gambarnya.
+   Gambar digambar sebagai SVG kecil (gaya stiker, garis cokelat tebal),
+   jadi tidak perlu file gambar eksternal.
+   ===================================================================== */
+
+/* ---------- GAYA GAMBAR (dipakai ulang oleh semua organel) ---------- */
+const OL="#4a2c17",CR="#f9e6c4",TN="#f6d9a8",OR="#d98a3d",LO="#f0b97a",DB="#8a4b2a";
+const W=c=>`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 120 120"><g stroke="${OL}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><circle cx="60" cy="60" r="57" fill="#fff8ea" stroke="none"/>${c}</g></svg>`;
+const C=(r,f,x=60,y=60)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const sq=(d,c="#a8683a",w=4)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}"/>`;
+const pores=(r,n,f)=>Array.from({length:n},(_,i)=>{const a=i*360/n,x=60+r*Math.cos(a*Math.PI/180),y=60+r*Math.sin(a*Math.PI/180);return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="6" ry="3" transform="rotate(${a+90} ${x.toFixed(1)} ${y.toFixed(1)})" fill="${f}"/>`}).join("");
+const chroma=`${sq("M30 55C40 28 50 82 60 55S80 30 90 60","#a8683a")}${sq("M32 80C45 60 55 96 70 76S88 70 92 84","#a8683a")}${sq("M38 38C50 24 62 36 72 28","#a8683a")}`;
+const ball=(x,y,r)=>`${C(r,DB,x,y)}<ellipse cx="${x-r*.3}" cy="${y-r*.35}" rx="${r*.32}" ry="${r*.18}" fill="#fff" fill-opacity=".4" stroke="none"/>`;
+/* bentuk umum: kantung pipih (cis), ribosom, tabung */
+const cis=(y,h=1,f=OR,o=1)=>{const a=14*h,b=9*h,c=8*h,d=4*h;return `<g opacity="${o}"><path d="M16 ${y}C16 ${y-a} 40 ${y-a-2} 60 ${y-b}S104 ${y-a} 104 ${y}C104 ${y+a} 80 ${y+a+2} 60 ${y+b}S16 ${y+a} 16 ${y}Z" fill="${f}"/><path d="M27 ${y}C27 ${y-c} 42 ${y-c-2} 60 ${y-d}S93 ${y-c} 93 ${y}C93 ${y+c} 78 ${y+c+2} 60 ${y+d}S27 ${y+c} 27 ${y}Z" fill="${CR}"/></g>`};
+const ribo=(x,y,r=5)=>`${C(r,DB,x,y)}${C(r*.62,LO,x+r*.5,y-r*.9)}`;
+const tube=(d,w=9)=>`<path d="${d}" fill="none" stroke="${OL}" stroke-width="${w+5}"/><path d="${d}" fill="none" stroke="${OR}" stroke-width="${w}"/>`;
+const EL=(rx,ry,f,x=60,y=60)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${f}"/>`;
+const crv=(y,c)=>`M18 ${y}Q60 ${y-c} 102 ${y}`;
+const vs=(x,y,r)=>C(r,LO,x,y)+C(r*.4,DB,x,y);
+const enz=(x,y)=>`<circle cx="${x}" cy="${y}" r="7" fill="${DB}"/><path d="M${x} ${y}L${x+7} ${y-4}L${x+7} ${y+4}Z" fill="${CR}" stroke="none"/>`;
+const hl=(x,y,r)=>`<ellipse cx="${x-r*.35}" cy="${y-r*.4}" rx="${r*.3}" ry="${r*.16}" fill="#fff" fill-opacity=".4" stroke="none"/>`;
+const big=(x,y,r)=>C(r,DB,x,y)+hl(x,y,r),sml=(x,y,r)=>C(r,LO,x,y)+hl(x,y,r);
+
+/* ---------- DATA ORGANEL: RIBOSOM ---------- */
+const mrna=(y=84)=>sq(`M10 ${y}C30 ${y-10} 40 ${y+8} 60 ${y} S90 ${y-8} 110 ${y}`,"#a8683a",3.5);
+const ORG={
+ id:"ribosom",name:"Ribosom",next:"",theme:[0x1b2a4a,0x5b3f86],
+ hero:W(big(60,72,26)+sml(64,42,17)+mrna(60)),
+ fns:["Menjadi tempat berlangsungnya sintesis protein.","Menerjemahkan informasi genetik dari mRNA menjadi urutan asam amino.","Membentuk rantai polipeptida melalui penggabungan asam amino.","Menghasilkan protein untuk memenuhi kebutuhan sel maupun kebutuhan di luar sel."],
+ fn:{q:"Perhatikan organel pada gambar. Pernyataan mana yang benar tentang fungsinya?",
+  o:["Mencerna bahan sel dengan enzim hidrolitik.","Menjadi tempat sintesis protein dengan menerjemahkan mRNA menjadi rantai asam amino.","Menyimpan ion kalsium untuk kontraksi otot."],a:1,
+  kw:["sintesis protein","mRNA","asam amino"],why:"Ribosom menerjemahkan mRNA menjadi rantai asam amino, yaitu protein. Pencernaan dilakukan lisosom."},
+ st:[
+  {n:"Subunit besar",d:"Bagian ribosom yang berperan dalam pembentukan ikatan peptida untuk menghubungkan asam amino menjadi rantai polipeptida.",kw:["bagian besar","ikatan peptida","rantai polipeptida"],svg:W(big(52,68,30)+C(4,LO,84,46)+C(4,LO,94,34)+C(4,LO,100,20)+C(4,LO,104,8))},
+  {n:"Subunit kecil",d:"Bagian ribosom yang berperan dalam membaca dan mencocokkan informasi genetik pada mRNA dengan tRNA.",kw:["bagian kecil","membaca mRNA","mencocokkan tRNA"],svg:W(sml(60,48,22)+mrna(82)+sq("M50 72V94","#a8683a",3.5)+C(4,TN,50,96))},
+  {n:"RNA ribosomal (rRNA)",d:"Komponen RNA yang bersama protein membentuk struktur ribosom dan berperan dalam proses sintesis protein.",kw:["komponen RNA","untai bergelung","penyusun ribosom"],svg:W(sq("M24 80C14 40 50 20 60 50S34 80 56 88S96 70 90 40S66 22 80 18","#7a3f1f",5)+sq("M30 76C24 52 48 34 58 54","#e8a35e",2))},
+  {n:"Protein ribosomal",d:"Protein yang berikatan dengan rRNA untuk membentuk dan mempertahankan struktur ribosom.",kw:["protein","berikatan dengan rRNA","menjaga struktur"],svg:W(sq("M20 64C34 36 52 86 66 56S92 44 102 64","#7a3f1f",4.5)+C(9,"#6bc4bd",36,52)+C(8,"#6bc4bd",64,66)+C(9,"#6bc4bd",88,48)+C(6,"#6bc4bd",50,76))},
+  {n:"Ribosom bebas",d:"Berada di dalam sitosol dan menghasilkan protein yang umumnya digunakan di dalam sel.",kw:["melayang","di sitosol","protein untuk dalam sel"],svg:W(ribo(60,62,17)+C(2,"#d9b98a",24,30)+C(2,"#d9b98a",92,34)+C(2,"#d9b98a",30,94)+C(2,"#d9b98a",96,88)+C(2,"#d9b98a",20,64)+C(2,"#d9b98a",100,62))},
+  {n:"Ribosom terikat",d:"Menempel pada permukaan retikulum endoplasma kasar dan menghasilkan protein yang umumnya akan disekresikan, dimasukkan ke dalam membran, atau dikirim ke organel tertentu.",kw:["menempel","di permukaan RE kasar","protein sekresi"],svg:W(cis(88,.9)+ribo(36,60,13)+ribo(70,60,13)+ribo(100,62,9))}
+ ]};
+
+/* ===================== MESIN GAME (jangan diubah per organel) ===================== */
+const URI=s=>"data:image/svg+xml;charset=utf-8,"+encodeURIComponent(s);
+const FN={id:"fn",name:"Fungsi "+ORG.name,fn:true,svg:ORG.hero,...ORG.fn};
+const ST=ORG.st.map((s,i)=>{const others=ORG.st.filter((_,j)=>j!==i).map(x=>x.n).concat(ORG.extra||[]).slice(0,2),a=i%3;others.splice(a,0,s.n);
+ return{id:"s"+i,name:s.n,d:s.d,svg:s.svg,kw:s.kw,q:"Gambar ini menunjukkan bagian apa dari "+ORG.name+"?",o:others,a,why:"Itu adalah "+s.n+". "+s.d}});
+const ITEMS=[FN,...ST],N=ST.length;
+const LAY=ST.map((_,i)=>({x:760+i*420,t:i%2?345:400})),LW=760+(N-1)*420+620;
+const KEY="cell-detective-"+ORG.id;let S={found:[],coins:[],ch:[],cp:0,done:false};
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(KEY))||{})}catch(e){}
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const NC=N,isOk=()=>S.found.length>=ITEMS.length&&S.ch.length>=ITEMS.length&&S.coins.length>=NC;
+const $=id=>document.getElementById(id);let game=null,scene=null,sel=null,tries=0,uiOpen=false,CTL={l:0,r:0,j:0};
+$("heroimg").innerHTML=ORG.hero;$("oname").textContent=ORG.name;document.title="Cell Detective: "+ORG.name;
+function show(id){document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("on",s.id===id))}
+function toast(t){const e=$("toast");e.textContent=t;e.style.display="block";clearTimeout(toast.h);toast.h=setTimeout(()=>e.style.display="none",2600)}
+function modal(h){$("modal").innerHTML='<div class="card">'+h+"</div>";$("modal").classList.add("on");uiOpen=true}
+function closeModal(){$("modal").classList.remove("on");uiOpen=false}
+function hud(){$("hn").textContent=ORG.name;$("h1").textContent=`Temuan ${S.found.length}/${ITEMS.length}`;$("h2").textContent=`Koin ${S.coins.length}/${NC}`;$("h3").textContent=`Tantangan ${S.ch.length}/${ITEMS.length}`}
+const fnList=()=>"<ul>"+ORG.fns.map(f=>"<li>"+f+"</li>").join("")+"</ul>";
+function help(){modal(`<h2>Cara bermain</h2><p>Gerakkan detektif dengan panah kiri/kanan atau A/D. Lompat dengan panah atas, W, atau spasi (di layar sentuh pakai tombol bulat).</p><p>Ketuk penanda yang melayang untuk membaca materinya. Setelah itu tekan <b>"Aku sudah ingat, uji aku"</b>: materi akan disembunyikan dan kamu menjawab dari ingatanmu. Kalau kesulitan, kata kunci akan muncul.</p><p>Temukan semua penanda, jawab semua tantangan, kumpulkan koin, lalu masuki pintu di ujung.</p><button class="btn" onclick="closeModal()">Mengerti</button>`)}
+function notebook(){const r=ITEMS.filter(i=>S.found.includes(i.id)).map(i=>`<details><summary>${i.name}${S.ch.includes(i.id)?" (terbukti)":""}</summary>${i.fn?fnList():"<p>"+i.d+"</p>"}</details>`).join("");
+ modal(`<h2>Buku investigasi</h2>${r||"<p>Belum ada temuan. Selidiki penanda di dunia permainan, lalu catatanmu muncul di sini.</p>"}<button class="btn" onclick="closeModal()">Tutup</button>`)}
+/* Langkah 1: materi */
+function info(it){sel=it;if(!S.found.includes(it.id)){S.found.push(it.id);persist();scene&&scene.mark(it);hud()}
+ const body=it.fn?`<h4>Fungsi</h4>${fnList()}`:`<h4>Karakteristik</h4><p>${it.d}</p>`;
+ modal(`<div class="ill">${it.svg}</div><h2>${it.name}</h2>${body}<div style="clear:both"></div>${S.ch.includes(it.id)?"<p><b>Tantangan selesai</b></p>":`<button class="btn alt" onclick="quiz()">Aku sudah ingat, uji aku</button>`}<button class="btn" onclick="closeModal()">Tutup</button>`)}
+/* Langkah 2: soal. Materi disembunyikan, hanya gambar + pertanyaan */
+function quiz(){tries=0;const it=sel;
+ modal(`<div class="ill big">${it.svg}</div><h2>Tantangan</h2><p>${it.q}</p>`+it.o.map((o,i)=>`<button class="opt" onclick="ans(this,${i})">${o}</button>`).join("")+`<div id="fb"></div>`)}
+function ans(b,i){const it=sel,fb=$("fb");
+ if(i===it.a){b.classList.add("ok");if(!S.ch.includes(it.id)){S.ch.push(it.id);persist();hud()}
+  document.querySelectorAll(".opt").forEach(x=>x.disabled=true);
+  fb.innerHTML=`<h4>Benar!</h4><p>${it.why}</p><button class="btn" onclick="closeModal()">Lanjut menyelidik</button>`;return}
+ b.classList.add("no");b.disabled=true;tries++;
+ fb.innerHTML=`<p>Belum tepat. Coba ingat lagi materinya.</p><h4>Petunjuk kata kunci</h4><p>${it.kw.map(k=>`<span class="kw">${k}</span>`).join("")}</p>`+(tries>=2?`<button class="btn alt" onclick="info(sel)">Buka materi lagi</button>`:"")}
+function finish(){S.done=true;persist();scene.physics.pause();
+ modal(`<h2>Kasus terpecahkan!</h2><h4>Fungsi ${ORG.name}</h4>${fnList()}<p>Temuan ${S.found.length}/${ITEMS.length}, koin ${S.coins.length}/${NC}, tantangan ${S.ch.length}/${ITEMS.length}.</p>${ORG.next?`<a class="btn" style="text-decoration:none;text-align:center;box-sizing:border-box" href="${ORG.next}">Organel berikutnya</a>`:""}<button class="btn alt" onclick="closeModal();leave()">Kembali ke menu</button>`)}
+function leave(){closeModal();if(game)game.scene.stop("Play");scene=null;show("menu")}
+function start(){show("play");closeModal();
+ if(!game){game=new Phaser.Game({type:Phaser.AUTO,parent:"game",width:960,height:540,backgroundColor:"#1b2a4a",scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH},physics:{default:"arcade",arcade:{gravity:{y:900}}},scene:[]});game.scene.add("Play",Play)}
+ game.scene.start("Play");setTimeout(()=>game.scale.refresh(),50)}
+document.querySelectorAll("#ctl button").forEach(b=>{const k=b.dataset.k,on=e=>{e.preventDefault();CTL[k]=1},off=()=>CTL[k]=0;b.addEventListener("pointerdown",on);["pointerup","pointerleave","pointercancel"].forEach(e=>b.addEventListener(e,off))});
+
+/* Tekstur placeholder untuk dunia permainan */
+function tex(sc){const has=k=>sc.textures.exists(k),mk=(k,w,h,fn)=>{if(has(k))return;const g=sc.make.graphics({add:false});fn(g);g.generateTexture(k,w,h);g.destroy()};
+ mk("bg",480,540,g=>{const a=Phaser.Display.Color.ValueToColor(ORG.theme[0]),b=Phaser.Display.Color.ValueToColor(ORG.theme[1]);
+  for(let i=0;i<54;i++){const c=Phaser.Display.Color.Interpolate.ColorWithColor(a,b,54,i);g.fillStyle(Phaser.Display.Color.GetColor(c.r,c.g,c.b));g.fillRect(0,i*10,480,10)}
+  g.fillStyle(0xf3e5c3,.5);for(let i=0;i<30;i++)g.fillCircle((i*97)%470+5,(i*53)%320+5,1+i%3*.6);g.fillStyle(0x6bc4bd,.14);[[80,420,90],[260,470,120],[400,400,70]].forEach(c=>g.fillCircle(...c))});
+ mk("ground",64,60,g=>{g.fillStyle(0x7a4e2a);g.fillRect(0,0,64,60);g.fillStyle(0x7d8a3c);g.fillRect(0,0,64,12);g.lineStyle(3,0x4a2c17);g.strokeRect(0,0,64,60)});
+ mk("plat",48,24,g=>{g.fillStyle(0xa8743c);g.fillRect(0,0,48,24);g.fillStyle(0x7d8a3c);g.fillRect(0,0,48,7);g.lineStyle(3,0x4a2c17);g.strokeRect(0,0,48,24)});
+ mk("player",40,56,g=>{g.fillStyle(0x1b2a4a);g.fillRoundedRect(8,24,24,30,6);g.fillStyle(0xf0c9a0);g.fillCircle(20,20,10);g.fillStyle(0x6b4423);g.fillEllipse(20,12,38,8);g.fillRoundedRect(10,2,20,11,4);g.fillStyle(0xe3b23c);g.fillRect(10,10,20,3);g.lineStyle(2,0x4a2c17);g.strokeCircle(20,20,10);g.strokeRoundedRect(8,24,24,30,6);g.fillStyle(0x4a2c17);g.fillCircle(17,20,1.5);g.fillCircle(24,20,1.5)});
+ mk("coin",24,24,g=>{g.fillStyle(0xe3b23c);g.fillCircle(12,12,10);g.lineStyle(3,0x4a2c17);g.strokeCircle(12,12,10);g.fillStyle(0xfff3b0,.8);g.fillEllipse(9,8,7,4)});
+ mk("flag",32,64,g=>{g.fillStyle(0x4a2c17);g.fillRect(6,0,5,64);g.fillStyle(0xc9773a);g.fillTriangle(11,4,32,14,11,26)});
+ mk("spike",36,24,g=>{g.fillStyle(0x7a5aa6);g.fillTriangle(0,24,9,2,18,24);g.fillTriangle(18,24,27,2,36,24);g.lineStyle(3,0x4a2c17);g.strokeTriangle(0,24,9,2,18,24);g.strokeTriangle(18,24,27,2,36,24)});
+ mk("door",56,80,g=>{g.fillStyle(0x6b4423);g.fillRoundedRect(2,2,52,78,{tl:26,tr:26,bl:0,br:0});g.fillStyle(0x8a5a30);g.fillRoundedRect(9,10,38,70,{tl:19,tr:19,bl:0,br:0});g.fillStyle(0xe3b23c);g.fillCircle(40,48,4);g.lineStyle(3,0x4a2c17);g.strokeRoundedRect(2,2,52,78,{tl:26,tr:26,bl:0,br:0})})}
+
+class Play extends Phaser.Scene{
+ constructor(){super("Play")}
+ preload(){ITEMS.forEach(i=>this.load.image(i.id,URI(i.svg)))}
+ create(){const H=540;scene=this;tex(this);
+  this.physics.world.setBounds(0,-300,LW,1200);this.cameras.main.setBounds(0,0,LW,H);
+  this.b1=this.add.tileSprite(0,0,960,H,"bg").setOrigin(0).setScrollFactor(0);
+  const tiles=[],tile=(x,y,w,h,k)=>{const t=this.add.tileSprite(x,y,w,h,k).setOrigin(0).setDepth(2);this.physics.add.existing(t,true);tiles.push(t)};
+  tile(0,480,LW,60,"ground");LAY.forEach(l=>tile(l.x-96,l.t,192,24,"plat"));
+  const cps=[760+Math.floor(N/2)*420-300];if(N>=5)cps.push(760+(N-1)*420-300);
+  this.sx=S.cp?cps[S.cp-1]:80;
+  this.p=this.physics.add.sprite(this.sx,400,"player").setCollideWorldBounds(true).setDepth(5);this.p.body.setSize(28,52).setOffset(6,4);
+  tiles.forEach(t=>this.physics.add.collider(this.p,t));this.cameras.main.startFollow(this.p,true,.12,.12);
+  this.marks={};const place=(it,x,y,size,org)=>{const o=this.add.image(x,y,it.id).setOrigin(.5,org).setDepth(4).setDisplaySize(size,size).setInteractive({useHandCursor:true});
+   this.tweens.add({targets:o,y:y-8,yoyo:true,repeat:-1,duration:1100,ease:"Sine.inOut"});
+   const m=this.add.text(x,y-(org?size*org:size)-22,"?",{fontFamily:"Georgia",fontSize:"30px",color:"#e3b23c",stroke:"#3b2412",strokeThickness:5}).setOrigin(.5).setDepth(4);this.marks[it.id]=m;
+   if(S.found.includes(it.id))this.mark(it);o.on("pointerdown",()=>{if(!uiOpen)info(it)})};
+  place(FN,340,480,190,1);
+  let ci=0;const coin=(x,y)=>{const k=ci++;if(S.coins.includes(k))return;const o=this.physics.add.staticImage(x,y,"coin").setDepth(3);this.tweens.add({targets:o,scaleX:.3,yoyo:true,repeat:-1,duration:600});
+   this.physics.add.overlap(this.p,o,()=>{o.destroy();S.coins.push(k);persist();hud()})};
+  LAY.forEach((l,i)=>{place(ST[i],l.x,l.t-64,92,.5);coin(l.x+70,l.t-34);
+   if(i<N-1){const g=l.x+210;if(i%2){const s=this.physics.add.staticImage(g,480,"spike").setOrigin(.5,1).setDepth(3);this.physics.add.overlap(this.p,s,()=>this.die())}else coin(g,440)}});
+  cps.forEach((x,i)=>{const f=this.physics.add.staticImage(x,480,"flag").setOrigin(.5,1).setDepth(3);if(S.cp<=i)f.setTint(0x777777);
+   this.physics.add.overlap(this.p,f,()=>{if(S.cp<i+1){S.cp=i+1;this.sx=x;persist();f.clearTint();toast("Checkpoint tersimpan")}})});
+  const d=this.physics.add.staticImage(LW-120,480,"door").setOrigin(.5,1).setDepth(3);this.physics.add.overlap(this.p,d,()=>this.exit());
+  this.cu=this.input.keyboard.createCursorKeys();this.k=this.input.keyboard.addKeys("A,D,W,SPACE");
+  hud();toast("Ketuk penanda yang melayang untuk menyelidikinya")}
+ mark(it){const m=this.marks[it.id];if(m)m.setText("✓").setColor("#9bd36a")}
+ die(){this.p.setPosition(this.sx,400);this.p.body.setVelocity(0,0)}
+ exit(){if(uiOpen||this.t>this.time.now)return;this.t=this.time.now+2500;if(isOk())return finish();
+  const m=[],f=ITEMS.length-S.found.length,c=ITEMS.length-S.ch.length,k=NC-S.coins.length;if(f>0)m.push(f+" penanda");if(c>0)m.push(c+" tantangan");if(k>0)m.push(k+" koin");toast("Pintu terkunci. Masih perlu: "+m.join(", "))}
+ update(){const l=this.cu.left.isDown||this.k.A.isDown||CTL.l,r=this.cu.right.isDown||this.k.D.isDown||CTL.r,j=this.cu.up.isDown||this.k.W.isDown||this.k.SPACE.isDown||CTL.j,b=this.p.body;
+  const dir=uiOpen?0:(r?1:0)-(l?1:0);b.setVelocityX(dir*200);if(dir)this.p.setFlipX(dir<0);
+  if(!uiOpen&&j&&b.blocked.down)b.setVelocityY(-520);
+  this.b1.tilePositionX=this.cameras.main.scrollX*.2;if(this.p.y>620)this.die()}
+}
+</script>
+</body>
+</html>
